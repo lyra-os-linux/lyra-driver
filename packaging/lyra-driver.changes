@@ -1,4 +1,15 @@
 -------------------------------------------------------------------
+Sun Dec 06 2026 - Rodrigo Brito <183213+britors@users.noreply.github.com>
+
+- 0.1.1: a finished install no longer shows up as failed. The helper's
+  RETURN trap in verify_key stayed armed and fired again at the end of
+  do_install without $tmp, so set -u killed it before "@done": the
+  driver was installed but the app reported "A ação falhou" and never
+  offered the reboot.
+- A test run still in the install boot no longer marks the driver as
+  tested, so the test opens by itself after the reboot again.
+
+-------------------------------------------------------------------
 Mon Nov 16 2026 - Rodrigo Brito <183213+britors@users.noreply.github.com>
 
 - 0.1.0: first package. Detects the NVIDIA card and the driver branch
