@@ -56,5 +56,25 @@ fi
 # Nunca confiar em chave sem conferir.
 grep -v '^\s*#' "$helper" | grep -q -- '--gpg-auto-import-keys'; expect "sem --gpg-auto-import-keys" 1 $?
 
+# Todo trap RETURN do helper se desarma: armado, ele dispara de novo no fim de
+# do_install, sem as variáveis locais, e com set -u o helper morria antes do
+# "@done" — a instalação de 03/12/2026 deu certo e apareceu como falha.
+returns=$(grep -v '^\s*#' "$helper" | grep -E "^\s*trap .* RETURN$")
+expect "há trap RETURN para conferir" 1 "$(grep -c . <<<"$returns")"
+while IFS= read -r line; do
+  [[ $line == *"trap - RETURN"* ]]; expect "trap RETURN se desarma: ${line// /}" 0 $?
+  cat >"$tmp/return.sh" <<EOF
+set -Eeuo pipefail
+key() { local tmp; tmp=\$(mktemp -d)
+$line
+}
+outra() { :; }
+acao() { key; outra; }
+acao
+echo "@done"
+EOF
+  expect "ação com trap RETURN chega ao @done" "@done" "$(bash "$tmp/return.sh" 2>/dev/null)"
+done <<<"$returns"
+
 echo
 [[ $failures -eq 0 ]] && echo "todos os testes passaram" || { echo "$failures falha(s)"; exit 1; }

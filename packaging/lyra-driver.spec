@@ -1,5 +1,5 @@
 Name:           lyra-driver
-Version:        0.1.0
+Version:        0.1.1
 Release:        0
 %global debug_package %{nil}
 Summary:        Install and maintain third-party drivers on Lyra OS

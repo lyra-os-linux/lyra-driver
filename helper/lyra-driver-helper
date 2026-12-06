@@ -119,7 +119,10 @@ ensure_repo() {
 verify_key() {
   local tmp got
   tmp=$(mktemp -d)
-  trap 'rm -rf "$tmp"' RETURN
+  # O trap RETURN continua armado depois que a função retorna e dispararia
+  # de novo no fim de do_install, já sem $tmp: com set -u o helper morria
+  # antes do "@done" e a instalação aparecia como falha (03/12/2026).
+  trap 'rm -rf -- "$tmp"; trap - RETURN' RETURN
   curl --fail --silent --show-error --location --proto '=https' \
     -o "$tmp/key.asc" "$REPO_URL/repodata/repomd.xml.key"
   got=$(gpg --homedir "$tmp" --batch --with-colons --import-options show-only --import "$tmp/key.asc" 2>/dev/null |
