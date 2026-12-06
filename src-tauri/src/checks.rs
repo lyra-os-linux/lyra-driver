@@ -91,8 +91,32 @@ pub fn pending() -> bool {
 
 pub fn mark_tested() {
     let (Ok(stamp), Some(file)) = (std::fs::read_to_string(crate::detect::PENDING_TEST), state_file()) else { return };
+    // Um teste ainda no boot da instalação não vale: o driver novo só é usado
+    // depois do reinício. Marcar aqui cancelava o teste que abre sozinho
+    // depois do login (03/12/2026).
+    if !counts_as_tested(stamp.trim(), &boot_id()) {
+        return;
+    }
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
     let _ = std::fs::write(file, stamp.trim());
+}
+
+/// O teste só conta quando roda num boot diferente do da instalação.
+fn counts_as_tested(stamp: &str, current_boot: &str) -> bool {
+    !stamp.is_empty() && stamp != current_boot
+}
+
+#[cfg(test)]
+mod tests {
+    use super::counts_as_tested;
+
+    #[test]
+    fn teste_no_boot_da_instalacao_nao_conta() {
+        let install = "f924dd78-208f-46f8-9e09-a5563fb9d425";
+        assert!(!counts_as_tested(install, install));
+        assert!(counts_as_tested(install, "94d44d53-815d-4caa-98c9-a01b1a21bbe6"));
+        assert!(!counts_as_tested("", "94d44d53-815d-4caa-98c9-a01b1a21bbe6"));
+    }
 }
